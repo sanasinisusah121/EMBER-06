@@ -166,7 +166,11 @@ for(let k of [-6,6]){part(S,x+k,1,z+6,.35,2,.35,0x593827);part(S,x+k,2.5,z+6,2,3
 fires.push({fx,x,z,index,h,heat:index<5?2400+index*150:0})}}
 const truck=new THREE.Group;S.add(truck);truck.position.set(0,0,12)
 await paintStage(3,'Loading EMBER 06 and city traffic…')
-const bytes=new Uint8Array(await (await fetch("assets/Ember06-Steel.glb")).arrayBuffer());return new THREE.MeshStandardMaterial({color:new THREE.Color().fromArray(a.baseColorFactor),roughness:a.roughnessFactor??1,metalness:Math.min(.46,a.metallicFactor??1),emissive:new THREE.Color().fromArray(m.emissiveFactor||[0,0,0])})})
+const bytes=new Uint8Array(await (await fetch("assets/Ember06-Steel.glb")).arrayBuffer()),size=new DataView(bytes.buffer).getUint32(12,true),doc=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+size)))
+function attr(i){
+ const a=doc.accessors[i],v=doc.bufferViews[a.bufferView],n=a.type==='VEC3'?3:1,T={5126:Float32Array,5123:Uint16Array,5125:Uint32Array}[a.componentType]
+ return new THREE.BufferAttribute(new T(bytes.buffer,28+size+(v.byteOffset||0)+(a.byteOffset||0),a.count*n),n)}
+const paint=doc.materials.map(m=>{let a=m.pbrMetallicRoughness;return new THREE.MeshStandardMaterial({color:new THREE.Color().fromArray(a.baseColorFactor),roughness:a.roughnessFactor??1,metalness:Math.min(.46,a.metallicFactor??1),emissive:new THREE.Color().fromArray(m.emissiveFactor||[0,0,0])})})
 const nodes=doc.nodes.map(n=>{let g=new THREE.Group;g.name=n.name;if(n.scale)g.scale.fromArray(n.scale);if(n.translation)g.position.fromArray(n.translation);if(n.rotation)g.quaternion.fromArray(n.rotation)
 if(n.mesh!=null)for(let p of doc.meshes[n.mesh].primitives){let geo=new THREE.BufferGeometry;geo.setAttribute('position',attr(p.attributes.POSITION));geo.setAttribute('normal',attr(p.attributes.NORMAL));geo.setIndex(attr(p.indices));g.add(new THREE.Mesh(geo,paint[p.material]))}return g})
 doc.nodes.forEach((n,i)=>(n.children||[]).forEach(j=>nodes[i].add(nodes[j])))
